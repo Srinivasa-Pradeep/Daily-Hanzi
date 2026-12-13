@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Hanzi Translate — Daily Chinese-to-English Practice</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter for UI, Noto Serif SC & Noto Sans SC for crisp Chinese typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            chinese: ['"Noto Serif SC"', '"Noto Sans SC"', 'serif'],
+            chineseSans: ['"Noto Sans SC"', 'sans-serif'],
+          },
+          colors: {
+            paper: '#FAF8F5',
+            card: '#FFFFFF',
+            ink: '#1E242B',
+            muted: '#64748B',
+            terracotta: {
+              50: '#FDF4F2',
+              100: '#FCE6E1',
+              500: '#D95D39',
+              600: '#C24B29',
+              700: '#9E3A1E',
+            },
+            jade: {
+              50: '#F1F8F5',
+              100: '#DCF0E7',
+              500: '#2A7B5C',
+              600: '#216349',
+              700: '#194D38',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script>
+    // Always default to Warm Paper (light) mode on landing; dark mode is toggled manually per session
+    document.documentElement.classList.remove('dark');
+  </script>
+  <style>
+    /* Custom subtle scrollbar for horizontal date strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Smooth ring animation */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="bg-paper dark:bg-stone-950 text-ink dark:text-stone-100 min-h-screen flex flex-col antialiased selection:bg-terracotta-100 selection:text-terracotta-700 dark:selection:bg-terracotta-700/40 dark:selection:text-terracotta-100 transition-colors duration-200">
+
+  <!-- Top Navigation & Streak Header -->
+  <header class="sticky top-0 z-30 bg-paper/90 dark:bg-stone-950/90 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-terracotta-500 text-white flex items-center justify-center font-chinese font-bold text-lg shadow-sm">
+          译
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg tracking-tight text-ink dark:text-stone-100 leading-none">Daily Hanzi</h1>
+          <p class="text-[11px] text-muted dark:text-stone-400 font-medium mt-0.5">One paragraph a day</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Jump to Today, Theme Toggle & Streak Counter -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button
+          id="todayBtn"
+          type="button"
+          class="hidden text-xs font-medium px-3 py-1.5 rounded-full bg-stone-200/70 hover:bg-stone-300/70 dark:bg-stone-800 dark:hover:bg-stone-700 text-ink dark:text-stone-200 transition cursor-pointer"
+          title="Return to today's date"
+        >
+          Today
+        </button>
+
+        <!-- Light / Dark Theme Toggle -->
+        <button
+          id="themeToggleBtn"
+          type="button"
+          aria-label="Toggle dark or light theme"
+          title="Switch between Warm Paper and Dark theme"
+          class="p-2 rounded-full border border-stone-200/90 dark:border-stone-800 bg-card dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-ink dark:text-stone-200 shadow-xs transition cursor-pointer"
+        >
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="sunIcon" class="hidden dark:block w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="moonIcon" class="block dark:hidden w-4 h-4 text-stone-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+          </svg>
+        </button>
+
+        <!-- Streak Pill -->
+        <div
+          id="streakBadge"
+          class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200/90 dark:border-amber-800/70 shadow-xs"
+          title="Complete today's translation to keep your streak alive!"
+        >
+          <span id="streakIcon" class="text-base leading-none">🔥</span>
+          <span class="text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200">
+            <span id="streakCount">0</span> Day Streak
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Date Selector Strip -->
+    <section aria-label="Date Selector" class="bg-card dark:bg-stone-900 rounded-2xl border border-stone-200/80 dark:border-stone-800 p-3.5 sm:p-4 shadow-xs">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-2">
+          <span id="selectedMonthYear" class="text-sm font-semibold text-ink dark:text-stone-100">December 2026</span>
+          <span id="dayBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-muted dark:text-stone-400">Today</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button
+            id="prevWeekBtn"
+            type="button"
+            aria-label="Previous days"
+            class="p-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 text-muted dark:text-stone-400 hover:text-ink dark:hover:text-stone-100 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+          </button>
+          <label class="relative flex items-center cursor-pointer p-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 text-muted dark:text-stone-400 hover:text-ink dark:hover:text-stone-100 transition" title="Pick any calendar date">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <input
+              type="date"
+              id="nativeDatePicker"
+              class="absolute inset-0 opacity-0 w-full h-full cursor-pointer dark:[color-scheme:dark]"
+              aria-label="Choose specific date"
+            />
+          </label>
+          <button
+            id="nextWeekBtn"
+            type="button"
+            aria-label="Next days"
+            class="p-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 text-muted dark:text-stone-400 hover:text-ink dark:hover:text-stone-100 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 7-Day Interactive Strip -->
+      <div id="dateStrip" class="grid grid-cols-7 gap-1.5 sm:gap-2">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- Daily Chinese Paragraph Card -->
+    <article class="bg-card dark:bg-stone-900 rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 sm:p-7 shadow-xs space-y-4 relative overflow-hidden">
+      <!-- Subtle top accent bar -->
+      <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-terracotta-500 via-amber-500 to-jade-500"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="topicTag" class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-terracotta-50 dark:bg-terracotta-500/15 text-terracotta-700 dark:text-terracotta-100">
+            Daily Life
+          </span>
+          <span id="difficultyTag" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-muted dark:text-stone-400">
+            HSK 3–4
+          </span>
+          <span id="archivedLockBadge" class="hidden inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg bg-jade-50 dark:bg-jade-500/15 text-jade-700 dark:text-emerald-300 border border-jade-200/80 dark:border-jade-700/50" title="This passage is permanently archived for this date even if the daily bank changes later.">
+            <svg class="w-3 h-3 text-jade-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            Completed & Archived
+          </span>
+        </div>
+
+        <!-- Pinyin Toggle Button -->
+        <button
+          id="togglePinyinBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:border-stone-300 dark:hover:border-stone-600 bg-stone-50 dark:bg-stone-800/80 hover:bg-stone-100 dark:hover:bg-stone-800 text-ink dark:text-stone-200 transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5 text-terracotta-600 dark:text-terracotta-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span id="pinyinBtnLabel">Show Pinyin Hint</span>
+        </button>
+      </div>
+
+      <!-- Chinese Paragraph Display -->
+      <div class="pt-1">
+        <p
+          id="chineseText"
+          lang="zh-CN"
+          class="font-chinese text-xl sm:text-2xl leading-relaxed sm:leading-[1.9] text-ink dark:text-stone-100 tracking-wide select-text"
+        >
+          <!-- Chinese text injected here -->
+        </p>
+
+        <!-- Collapsible Pinyin Hint -->
+        <div
+          id="pinyinContainer"
+          class="hidden mt-4 pt-3.5 border-t border-dashed border-stone-200 dark:border-stone-800 text-sm sm:text-base text-muted dark:text-stone-400 leading-relaxed font-normal"
+        >
+          <!-- Pinyin text injected here -->
+        </div>
+      </div>
+    </article>
+
+    <!-- User Translation Input Card -->
+    <section aria-label="Translation Input" class="bg-card dark:bg-stone-900 rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 sm:p-6 shadow-xs space-y-4">
+      <div class="flex items-center justify-between">
+        <label for="translationInput" class="text-sm font-semibold text-ink dark:text-stone-100 flex items-center gap-2">
+          <span>Your English Translation</span>
+          <span id="completedPill" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-jade-100 dark:bg-jade-500/20 text-jade-700 dark:text-emerald-300">
+            ✓ Completed
+          </span>
+        </label>
+        <span class="text-xs text-muted dark:text-stone-400 hidden sm:inline">Press <kbd class="px-1.5 py-0.5 text-[11px] font-mono bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded">Enter</kbd> to submit</span>
+      </div>
+
+      <div class="relative">
+        <textarea
+          id="translationInput"
+          rows="4"
+          placeholder="Translate the Chinese paragraph above into natural English..."
+          class="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-paper/50 dark:bg-stone-950/70 focus:bg-white dark:focus:bg-stone-950 px-4 py-3 text-base text-ink dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30 focus:border-terracotta-500 transition resize-none"
+        ></textarea>
+      </div>
+
+      <!-- Inline validation message (no alert()!) -->
+      <p id="inputError" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400">
+        Please write your English translation before checking.
+      </p>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div class="flex items-center gap-2">
+          <button
+            id="clearBtn"
+            type="button"
+            class="text-xs font-medium text-muted dark:text-stone-400 hover:text-ink dark:hover:text-stone-100 px-3 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
+          >
+            Clear & Retry
+          </button>
+          <button
+            id="practiceAgainBtn"
+            type="button"
+            class="hidden text-xs font-semibold text-jade-700 dark:text-emerald-300 hover:text-jade-800 dark:hover:text-emerald-200 bg-jade-50 dark:bg-jade-500/15 hover:bg-jade-100 dark:hover:bg-jade-500/25 px-3 py-2 rounded-xl border border-jade-200/80 dark:border-jade-700/50 transition cursor-pointer"
+          >
+            Practice Again (Update Attempt)
+          </button>
+        </div>
+
+        <button
+          id="submitBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+        >
+          <span>Check Translation</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Evaluation & Original Translation Results Panel -->
+    <section
+      id="resultsPanel"
+      aria-live="polite"
+      class="hidden bg-card dark:bg-stone-900 rounded-2xl border border-stone-200/90 dark:border-stone-800 p-5 sm:p-7 shadow-sm space-y-6 transition-all"
+    >
+      <!-- Top Score Summary Row -->
+      <div class="flex flex-col sm:flex-row items-center gap-5 pb-6 border-b border-stone-100 dark:border-stone-800">
+        <!-- SVG Closeness Progress Ring -->
+        <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+          <svg class="w-24 h-24" viewBox="0 0 100 100">
+            <circle
+              cx="50"
+              cy="50"
+              r="42"
+              fill="none"
+              class="stroke-stone-200 dark:stroke-stone-800"
+              stroke-width="9"
+            />
+            <circle
+              id="scoreRingCircle"
+              class="progress-ring-circle"
+              cx="50"
+              cy="50"
+              r="42"
+              fill="none"
+              stroke="#2A7B5C"
+              stroke-width="9"
+              stroke-linecap="round"
+              stroke-dasharray="263.89"
+              stroke-dashoffset="263.89"
+            />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="scorePercentText" class="text-xl font-bold text-ink dark:text-stone-100 leading-none">0%</span>
+            <span class="text-[10px] uppercase tracking-wider text-muted dark:text-stone-400 font-semibold mt-1">Match</span>
+          </div>
+        </div>
+
+        <!-- Feedback Verdict -->
+        <div class="text-center sm:text-left space-y-1.5 flex-1">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold" id="verdictBadge">
+            Great Job!
+          </div>
+          <h2 id="verdictTitle" class="text-lg sm:text-xl font-bold text-ink dark:text-stone-100">
+            Solid understanding of the passage
+          </h2>
+          <p id="verdictSubtitle" class="text-sm text-muted dark:text-stone-400 leading-relaxed">
+            Compare your phrasing with the original English translation below to spot subtle nuances.
+          </p>
+        </div>
+      </div>
+
+      <!-- Original English Translation Box -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-jade-700 dark:text-emerald-400 flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Original English Translation
+          </h3>
+        </div>
+        <div class="p-4 rounded-xl bg-jade-50/70 dark:bg-jade-500/10 border border-jade-200/70 dark:border-jade-700/40 text-ink dark:text-stone-100 text-base leading-relaxed font-medium">
+          <p id="referenceTranslationText"></p>
+        </div>
+      </div>
+
+      <!-- Key Concepts Breakdown -->
+      <div class="space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-muted dark:text-stone-400">
+          Key Meaning & Vocabulary Check
+        </h3>
+        <div id="keywordChips" class="flex flex-wrap gap-2">
+          <!-- Concept pills injected dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="max-w-3xl mx-auto w-full px-4 sm:px-6 py-6 flex flex-col gap-4 text-xs text-muted dark:text-stone-400 border-t border-stone-200/60 dark:border-stone-800/80 mt-4">
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+      <span>New Chinese paragraph unlocked every day · Completed dates are permanently archived</span>
+      <button
+        id="exportHistoryBtn"
+        type="button"
+        class="inline-flex items-center gap-1.5 font-medium text-ink dark:text-stone-200 hover:text-terracotta-600 dark:hover:text-terracotta-400 px-3 py-1.5 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200/70 dark:hover:bg-stone-700 transition cursor-pointer shrink-0"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span>Export History (JSON)</span>
+      </button>
+    </div>
+
+    <!-- Personal Dedication Line -->
+    <p class="text-center text-xs sm:text-sm italic text-terracotta-700 dark:text-terracotta-100 bg-terracotta-50/70 dark:bg-terracotta-500/10 border border-terracotta-200/60 dark:border-terracotta-500/20 rounded-xl px-4 py-3 leading-relaxed">
+      “its for you, my dear Anan you deserve all this love and lot of kindness, and I'm so grateful  for our paths to crossover and to have someone with so innocent and kindness in my life” 💗 ~ sriley
+    </p>
+  </footer>
+
+  <script>
+    /**
+     * 31-Day Curated Chinese Paragraph Bank (PASSAGE_BANK)
+     * Each entry corresponds deterministically to a calendar day so every day
+     * presents a fresh, natural 3–4 sentence Chinese passage, pinyin hint,
+     * reference English translation, and key semantic concepts for evaluation.
+     */
+    const PASSAGE_BANK = [
+      {
+        topic: "Morning Routine",
+        level: "HSK 3",
+        zh: "每天早上七点，我都会先喝一杯温水，然后去公园慢跑半个小时。清晨的空气特别新鲜，树上的小鸟也在快乐地唱歌。运动完回家洗个热水澡，我的一天就充满活力地开始了。",
+        pinyin: "Měitiān zǎoshang qī diǎn, wǒ dōu huì xiān hē yī bēi wēnshuǐ, ránhòu qù gōngyuán mànpǎo bàn gè xiǎoshí. Qīngchén de kōngqì tèbié xīnxiān, shù shàng de xiǎoniǎo yě zài kuàilè de chànggē. Yùndòng wán huí jiā xǐ gè rèshuǐzǎo, wǒ de yītiān jiù chōngmǎn huólì de kāishǐ le.",
+        en: "Every morning at seven o'clock, I first drink a glass of warm water, and then go to the park to jog for half an hour. The early morning air is especially fresh, and the little birds in the trees are happily singing too. After exercising, I go home and take a hot shower, and my day begins full of energy.",
+        concepts: ["morning", "seven", "warm water", "park", "jog", "half an hour", "fresh air", "birds", "singing", "hot shower", "energy"]
+      },
+      {
+        topic: "Street Food",
+        level: "HSK 3",
+        zh: "周末的晚上，老街的夜市总是热闹非凡。空气中飘着烤串和煎饼的香味，让人忍不住停下脚步。我和朋友点了一碗热腾腾的牛肉面，一边吃一边聊着最近的生活。",
+        pinyin: "Zhōumò de wǎnshang, lǎojiē de yèshì zǒngshì rènào fēifán. Kōngqì zhōng piāo zhe kǎochuàn hé jiānbǐng de xiāngwèi, ràng rén rěnbuzhù tíng xià jiǎobù. Wǒ hé péngyou diǎn le yī wǎn rèténgténg de niúròumiàn, yībiān chī yībiān liáo zhe zuìjìn de shēnghuó.",
+        en: "On weekend evenings, the night market on the old street is always extraordinarily lively. The aroma of grilled skewers and savory crepes floats through the air, making people unable to resist stopping in their tracks. My friend and I ordered a steaming hot bowl of beef noodles, chatting about our recent lives while eating.",
+        concepts: ["weekend", "night market", "old street", "lively", "aroma", "skewers", "crepes", "friend", "beef noodles", "chatting", "life"]
+      },
+      {
+        topic: "Rainy Afternoon",
+        level: "HSK 3",
+        zh: "下午突然下起了大雨，街上的行人都加快了脚步。我刚好走进一家安静的书店，点了一杯热拿铁。听着窗外的雨声，翻开一本喜欢的小说，觉得这样的下午格外惬意。",
+        pinyin: "Xiàwǔ tūrán xià qǐ le dàyǔ, jiē shàng de xíngrén dōu jiākuài le jiǎobù. Wǒ gānghǎo zǒu jìn yī jiā ānjìng de shūdiàn, diǎn le yī bēi rè nátiě. Tīng zhe chuāngwài de yǔshēng, fān kāi yī běn xǐhuan de xiǎoshuō, juéde zhèyàng de xiàwǔ géwài qièyì.",
+        en: "In the afternoon, it suddenly started raining heavily, and the pedestrians on the street all quickened their pace. I happened to walk into a quiet bookstore and ordered a hot latte. Listening to the sound of rain outside the window and opening a favorite novel, I felt that an afternoon like this was especially cozy.",
+        concepts: ["afternoon", "suddenly", "heavy rain", "pedestrians", "street", "quiet", "bookstore", "hot latte", "window", "novel", "cozy"]
+      },
+      {
+        topic: "Chinese Tea Culture",
+        level: "HSK 4",
+        zh: "中国人喝茶已经有几千年的历史了。不同的季节适合喝不同的茶，比如春天喝绿茶，冬天喝红茶。对很多人来说，泡一壶好茶不仅是为了解渴，更是一种放松心情的方式。",
+        pinyin: "Zhōngguórén hē chá yǐjīng yǒu jǐ qiān nián de lìshǐ le. Bùtóng de jìjié shìhé hē bùtóng de chá, bǐrú chūntiān hē lǜchá, dōngtiān hē hóngchá. Duì hěnduō rén lái shuō, pào yī hú hǎo chá bùjǐn shì wèile jiěkě, gèng shì yī zhǒng fàngsōng xīnqíng de fāngshì.",
+        en: "Chinese people have been drinking tea for several thousand years. Different seasons are suited for drinking different teas, such as green tea in spring and black tea in winter. For many people, brewing a pot of good tea is not only to quench thirst, but even more a way to relax the mind.",
+        concepts: ["chinese", "tea", "thousand years", "history", "seasons", "spring", "green tea", "winter", "black tea", "thirst", "relax"]
+      },
+      {
+        topic: "High-Speed Train",
+        level: "HSK 3",
+        zh: "现在坐高铁旅行变得越来越方便了。以前需要十几个小时的路程，现在只要四个小时就能到达。坐在宽敞明亮的车厢里，看着窗外飞速掠过的田野和山脉，旅途本身也成了一种享受。",
+        pinyin: "Xiànzài zuò gāotiě lǚxíng biàn de yuèláiyuè fāngbiàn le. Yǐqián xūyào shí jǐ gè xiǎoshí de lùchéng, xiànzài zhǐyào sì gè xiǎoshí jiù néng dàodá. Zuò zài kuānchǎng míngliàng de chēxiāng lǐ, kàn zhe chuāngwài fēisù lüèguò de tiányě hé shānmài, lǚtú běnshēn yě chéng le yī zhǒng xiǎngshòu.",
+        en: "Nowadays, traveling by high-speed train has become more and more convenient. A journey that used to take more than ten hours can now be reached in just four hours. Sitting in the spacious and bright carriage, watching the fields and mountains flash past outside the window, the journey itself becomes an enjoyment.",
+        concepts: ["high-speed train", "travel", "convenient", "ten hours", "four hours", "spacious", "bright", "carriage", "fields", "mountains", "enjoyment"]
+      },
+      {
+        topic: "Learning Languages",
+        level: "HSK 4",
+        zh: "学习一门外语就像打开了一扇通往新世界的窗户。刚开始记汉字和练习发音可能会觉得有点困难，但只要每天坚持一点点，很快就能看到进步。最重要的是不要害怕犯错，要勇敢地开口说。",
+        pinyin: "Xuéxí yī mén wàiyǔ jiù xiàng dǎkāi le yī shàn tōngwǎng xīn shìjiè de chuānghu. Gāng kāishǐ jì Hànzì hé liànxí fāyīn kěnéng huì juéde yǒudiǎn kùnnan, dàn zhǐyào měitiān jiānchí yīdiǎndiǎn, hěn kuài jiù néng kàndào jìnbù. Zuì zhòngyào de shì bùyào hàipà fàncuò, yào yǒnggǎn de kāikǒu shuō.",
+        en: "Learning a foreign language is just like opening a window to a new world. At the beginning, memorizing Chinese characters and practicing pronunciation might feel a bit difficult, but as long as you persist a little every day, you will soon see progress. The most important thing is not to be afraid of making mistakes, and to speak up bravely.",
+        concepts: ["foreign language", "window", "new world", "chinese characters", "pronunciation", "difficult", "every day", "progress", "mistakes", "speak"]
+      },
+      {
+        topic: "Autumn Scenery",
+        level: "HSK 3",
+        zh: "秋天的香山是北京最美的地方之一。漫山遍野的枫叶变成了火红色，在阳光的照耀下格外耀眼。许多游客趁着周末来到这里爬山拍照，记录下这迷人的秋色。",
+        pinyin: "Qiūtiān de Xiāngshān shì Běijīng zuì měi de dìfang zhī yī. Mànshān-biànyě de fēngyè biànchéng le huǒhóngsè, zài yángguāng de zhàoyào xià géwài yàoyǎn. Xǔduō yóukè chèn zhe zhōumò láidào zhèlǐ páshān pāizhào, jìlù xià zhè mírén de qiūsè.",
+        en: "Fragrant Hills in autumn is one of the most beautiful places in Beijing. Maple leaves covering the mountains turn fiery red, shining especially brightly under the sunlight. Many tourists take advantage of the weekend to come here to hike and take photos, capturing this charming autumn scenery.",
+        concepts: ["autumn", "beijing", "beautiful", "maple leaves", "red", "sunlight", "tourists", "weekend", "hike", "photos", "scenery"]
+      },
+      {
+        topic: "Cooking at Home",
+        level: "HSK 3",
+        zh: "虽然外卖很方便，但我周末还是喜欢自己去菜市场买菜做饭。挑选新鲜的蔬菜和水果，然后按照食谱一步步尝试新菜式，让我很有成就感。和家人一起分享亲手做的晚餐，是最幸福的时刻。",
+        pinyin: "Suīrán wàimài hěn fāngbiàn, dàn wǒ zhōumò háishi xǐhuan zìjǐ qù càishìchǎng mǎicài zuòfàn. Tiāoxuǎn xīnxiān de shūcài hé shuǐguǒ, ránhòu ànzhào shípǔ yībùbù chángshì xīn càishì, ràng wǒ hěn yǒu chéngjiùgǎn. Hé jiārén yīqǐ fēnxiǎng qīnshǒu zuò de wǎncān, shì zuì xìngfú de shíkè.",
+        en: "Although takeout is very convenient, on weekends I still like going to the food market myself to buy groceries and cook. Picking out fresh vegetables and fruits, and then following a recipe step by step to try new dishes gives me a great sense of accomplishment. Sharing a homemade dinner with family is the happiest moment.",
+        concepts: ["takeout", "convenient", "weekend", "market", "cook", "fresh", "vegetables", "fruits", "recipe", "family", "dinner", "happiest"]
+      },
+      {
+        topic: "Digital Payments",
+        level: "HSK 4",
+        zh: "如今在中国的大城市里，出门几乎不需要带钱包和现金了。无论是去超市买东西、坐地铁，还是在路边买一瓶水，只要用手机扫一扫二维码就能完成支付，既快捷又安全。",
+        pinyin: "Rújīn zài Zhōngguó de dà chéngshì lǐ, chūmén jīhū bù xūyào dài qiánbāo hé xiànjīn le. Wúlùn shì qù chāoshì mǎi dōngxi, zuò dìtiě, háishi zài lùbiān mǎi yī píng shuǐ, zhǐyào yòng shǒujī sǎo yī sǎo èrwéimǎ jiù néng wánchéng zhīfù, jì kuàijié yòu ānquán.",
+        en: "Nowadays in China's big cities, you hardly need to carry a wallet or cash when going out. Whether shopping at a supermarket, taking the subway, or buying a bottle of water on the roadside, you can complete payment just by scanning a QR code with your phone, which is both fast and safe.",
+        concepts: ["china", "cities", "wallet", "cash", "supermarket", "subway", "water", "phone", "qr code", "payment", "fast", "safe"]
+      },
+      {
+        topic: "Mid-Autumn Festival",
+        level: "HSK 4",
+        zh: "农历八月十五是中国的传统节日——中秋节。这一天的月亮通常又圆又亮，象征着团圆和美满。无论工作多忙，人们都会尽量赶回家，和亲人一起吃月饼、赏明月。",
+        pinyin: "Nónglì bāyuè shíwǔ shì Zhōngguó de chuántǒng jiérì —— Zhōngqiūjié. Zhè yītiān de yuèliang tōngcháng yòu yuán yòu liàng, xiàngzhēng zhe tuányuán hé měimǎn. Wúlùn gōngzuò duō máng, rénmen dōu huì jǐnliàng gǎn huí jiā, hé qīnrén yīqǐ chī yuèbǐng, shǎng míngyuè.",
+        en: "The fifteenth day of the eighth lunar month is China's traditional holiday—the Mid-Autumn Festival. On this day, the moon is usually both round and bright, symbolizing reunion and happiness. No matter how busy work is, people try their best to rush home to eat mooncakes and admire the bright moon with their loved ones.",
+        concepts: ["lunar", "traditional", "mid-autumn festival", "moon", "round", "bright", "reunion", "busy", "home", "mooncakes", "family"]
+      },
+      {
+        topic: "City Cycling",
+        level: "HSK 3",
+        zh: "天气暖和的时候，我喜欢骑共享单车沿着河边的小路慢慢骑行。微风轻轻吹过脸庞，两旁的柳树随风摇摆，让人忘记了工作的烦恼。骑车不仅环保，还能锻炼身体。",
+        pinyin: "Tiānqì nuǎnhuo de shíhou, wǒ xǐhuan qí gòngxiǎng dānchē yánzhe hébiān de xiǎolù mànmàn qíxíng. Wēifēng qīngqīng chuī guò liǎnpáng, liǎngpáng de liǔshù suí fēng yáobǎi, ràng rén wàngjì le gōngzuò de fánnǎo. Qíchē bùjǐn huánbǎo, hái néng duànliàn shēntǐ.",
+        en: "When the weather is warm, I like riding a shared bicycle slowly along the path by the river. A gentle breeze blows across my face, and the willow trees on both sides sway in the wind, making me forget the worries of work. Cycling is not only eco-friendly, but also good exercise.",
+        concepts: ["warm", "shared bicycle", "river", "path", "breeze", "willow trees", "wind", "worries", "work", "eco-friendly", "exercise"]
+      },
+      {
+        topic: "Library Focus",
+        level: "HSK 3",
+        zh: "每到考试周，学校的图书馆总是座无虚席。大家都在安静地看书、写笔记，没有人随便说话。在这样浓厚的学习氛围里，我的注意力也变得特别集中，效率比在宿舍高多了。",
+        pinyin: "Měi dào kǎoshìzhōu, xuéxiào de túshūguǎn zǒngshì zuòwúxūxí. Dàjiā dōu zài ānjìng de kànshū, xiě bǐjì, méiyǒu rén suíbiàn shuōhuà. Zài zhèyàng nónghòu de xuéxí fēnwéi lǐ, wǒ de zhùyìlì yě biàn de tèbié jízhōng, xiàolǜ bǐ zài sùshè gāo duō le.",
+        en: "Whenever exam week arrives, the school library is always completely full. Everyone is quietly reading and taking notes, with nobody talking casually. In such a strong study atmosphere, my concentration also becomes especially focused, and my efficiency is much higher than in the dorm.",
+        concepts: ["exam week", "library", "full", "quietly", "reading", "notes", "atmosphere", "concentration", "focused", "efficiency", "dorm"]
+      },
+      {
+        topic: "Adopt a Cat",
+        level: "HSK 3",
+        zh: "去年冬天，我在小区门口收养了一只流浪的小橘猫。一开始它很胆小，总是躲在沙发下面不敢出来。经过几个月的细心照顾，它现在每天都会跑到门口迎接我下班，成了我最好的伙伴。",
+        pinyin: "Qùnián dōngtiān, wǒ zài xiǎoqū ménkǒu shōuyǎng le yī zhī liúlàng de xiǎo júmāo. Yī kāishǐ tā hěn dǎnxiǎo, zǒngshì duǒ zài shāfā xiàmian bù gǎn chūlái. Jīngguò jǐ gè yuè de xìxīn zhàogù, tā xiànzài měitiān dōu huì pǎo dào ménkǒu yíngjiē wǒ xiàbān, chéng le wǒ zuì hǎo de huǒbàn.",
+        en: "Last winter, I adopted a stray little orange cat at the entrance of my residential complex. At first it was very timid and always hid under the sofa, afraid to come out. After several months of careful care, it now runs to the door every day to greet me after work, becoming my best companion.",
+        concepts: ["winter", "adopted", "stray", "orange cat", "timid", "sofa", "care", "door", "work", "companion"]
+      },
+      {
+        topic: "Traditional Courtyard",
+        level: "HSK 4",
+        zh: "北京的胡同里藏着许多古老的四合院。推开厚重的木门，院子里种着石榴树和海棠花，几只鸽子在蓝天上盘旋。虽然时代在不断变化，但这里依然保留着老北京最温暖的生活气息。",
+        pinyin: "Běijīng de hútòng lǐ cáng zhe xǔduō gǔlǎo de sìhéyuàn. Tuī kāi hòuzhòng de mùmén, yuànzi lǐ zhòng zhe shíliushù hé hǎitánghuā, jǐ zhī gēzi zài lántiān shàng pánxuán. Suīrán shídài zài bùduàn biànhuà, dàn zhèlǐ yīrán bǎoliú zhe lǎo Běijīng zuì wēnnuǎn de shēnghuó qìxī.",
+        en: "Hidden inside Beijing's hutongs are many ancient courtyard houses. Pushing open the heavy wooden door, pomegranate trees and crabapple flowers grow in the yard, while several pigeons circle in the blue sky. Although the times are constantly changing, this place still preserves the warmest atmosphere of old Beijing life.",
+        concepts: ["beijing", "hutongs", "ancient", "courtyard", "wooden door", "trees", "flowers", "pigeons", "blue sky", "changing", "warm"]
+      },
+      {
+        topic: "Stargazing Camping",
+        level: "HSK 4",
+        zh: "为了远离城市的喧嚣，我们决定周末去郊外的山顶露营。到了夜晚，没有了灯光的干扰，满天繁星清晰得仿佛伸手就能摸到。大家围坐在篝火旁弹吉他、讲故事，度过了一个难忘的夜晚。",
+        pinyin: "Wèile yuǎnlí chéngshì de xuānxiāo, wǒmen juédìng zhōumò qù jiāowài de shāndǐng lùyíng. Dào le yèwǎn, méiyǒu le dēngguāng de gānrǎo, mǎntiān fánxīng qīngxī de fǎngfú shēnshǒu jiù néng mō dào. Dàjiā wéizuò zài gōuhuǒ páng tán jítā, jiǎng gùshi, dùguò le yī gè nánwàng de yèwǎn.",
+        en: "To get away from the hustle and bustle of the city, we decided to go camping on a mountaintop in the suburbs over the weekend. When night fell, without the interference of city lights, the sky full of stars was so clear it felt as if you could reach out and touch them. Everyone sat around the campfire playing guitar and telling stories, spending an unforgettable night.",
+        concepts: ["city", "weekend", "camping", "mountaintop", "night", "stars", "clear", "campfire", "guitar", "stories", "unforgettable"]
+      },
+      {
+        topic: "Photography Hobby",
+        level: "HSK 4",
+        zh: "自从爱上摄影以后，我观察世界的角度也发生了改变。以前匆匆走过的街道，现在会留意光影的变化和人们脸上的表情。每一张照片都像是一个时间胶囊，把平凡日子里的感动永久保存下来。",
+        pinyin: "Zìcóng ài shàng shèyǐng yǐhòu, wǒ guānchá shìjiè de jiǎodù yě fāshēng le gǎibiàn. Yǐqián cōngcōng zǒuguò de jiēdào, xiànzài huì liúyì guāngyǐng de biànhuà hé rénmen liǎn shàng de biǎoqíng. Měi yī zhāng zhàopiàn dōu xiàng shì yī gè shíjiān jiāonáng, bǎ píngfán rìzi lǐ de gǎndòng yǒngjiǔ bǎocún xiàlái.",
+        en: "Ever since falling in love with photography, the perspective from which I observe the world has also changed. Streets I used to walk past in a hurry, I now pay attention to the changes of light and shadow and the expressions on people's faces. Every photograph is like a time capsule, permanently preserving touching moments from ordinary days.",
+        concepts: ["photography", "world", "changed", "streets", "light", "shadow", "expressions", "photograph", "time capsule", "ordinary", "preserve"]
+      },
+      {
+        topic: "Healthy Sleep",
+        level: "HSK 3",
+        zh: "以前我经常熬夜看手机，结果第二天早上总是觉得头晕没精神。后来我给自己定了一个规矩：晚上十一点前必须关掉电子设备，看一会儿纸质书再睡觉。坚持了两周后，我的睡眠质量明显变好了。",
+        pinyin: "Yǐqián wǒ jīngcháng áoyè kàn shǒujī, jiéguǒ dì èr tiān zǎoshang zǒngshì juéde tóuyūn méi jīngshen. Hòulái wǒ gěi zìjǐ dìng le yī gè guīju: wǎnshang shíyī diǎn qián bìxū guāndiào diànzǐ shèbèi, kàn yīhuìr zhǐzhì shū zài shuìjiào. Jiānchí le liǎng zhōu hòu, wǒ de shuìmián zhìliàng míngxiǎn biàn hǎo le.",
+        en: "I used to stay up late looking at my phone, and as a result, I always felt dizzy and tired the next morning. Later, I set a rule for myself: I must turn off electronic devices before eleven at night and read a paper book for a while before sleeping. After sticking to it for two weeks, my sleep quality noticeably improved.",
+        concepts: ["stay up late", "phone", "tired", "morning", "rule", "eleven", "electronic devices", "book", "sleep", "two weeks", "improved"]
+      },
+      {
+        topic: "Spring Festival",
+        level: "HSK 4",
+        zh: "春节是中国人一年中最隆重的节日。临近除夕，家家户户都会打扫房间、贴春联、挂红灯笼。除夕夜全家人围在一起吃年夜饭、看春晚，孩子们最开心的就是能收到长辈给的压岁钱。",
+        pinyin: "Chūnjié shì Zhōngguórén yī nián zhōng zuì lóngzhòng de jiérì. Línjìn Chúxī, jiājiā-hùhù dōu huì dǎsǎo fángjiān, tiē chūnlián, guà hóng dēnglong. Chúxīyè quánjiārén wéi zài yīqǐ chī niányèfàn, kàn Chūnwǎn, háizimen zuì kāixīn de jiùshì néng shōudào zhǎngbèi gěi de yāsuìqián.",
+        en: "Spring Festival is the grandest holiday of the year for Chinese people. Approaching New Year's Eve, every household cleans the house, puts up spring couplets, and hangs red lanterns. On New Year's Eve, the whole family gathers together to eat the reunion dinner and watch the Spring Festival Gala, and what makes children happiest is receiving lucky money from their elders.",
+        concepts: ["spring festival", "chinese", "holiday", "new year's eve", "clean", "couplets", "red lanterns", "family", "dinner", "children", "lucky money"]
+      },
+      {
+        topic: "Botanical Garden",
+        level: "HSK 3",
+        zh: "春暖花开的时候，植物园里到处都是生机勃勃的景象。粉红色的樱花和金黄色的油菜花竞相开放，吸引了很多蜜蜂和蝴蝶。家长们带着孩子在草地上放风筝，笑声回荡在整个园子里。",
+        pinyin: "Chūnnuǎn-huākāi de shíhou, zhíwùyuán lǐ dàochù dōu shì shēngjī-bóbó de jǐngxiàng. Fěnhóngsè de yīnghuā hé jīnhuángsè de yóucàihuā jìngxiāng kāifàng, xīyǐn le hěnduō mìfēng hé húdié. Jiāzhǎngmen dài zhe háizi zài cǎodì shàng fàng fēngzheng, xiàoshēng huídàng zài zhěnggè yuánzi lǐ.",
+        en: "When spring turns warm and flowers bloom, the botanical garden is full of vibrant scenes everywhere. Pink cherry blossoms and golden rapeseed flowers bloom in competition, attracting many bees and butterflies. Parents take their children to fly kites on the lawn, and laughter echoes throughout the entire garden.",
+        concepts: ["spring", "flowers", "botanical garden", "pink", "cherry blossoms", "bees", "butterflies", "parents", "children", "kites", "laughter"]
+      },
+      {
+        topic: "Museum Visit",
+        level: "HSK 4",
+        zh: "每到一个陌生的城市，我最喜欢去的地方就是当地的博物馆。透过一件件精美的青铜器和陶瓷，我们可以跨越时空，与古人进行一场无声的对话。了解一座城市的历史，才能真正读懂它的现在。",
+        pinyin: "Měi dào yī gè mòshēng de chéngshì, wǒ zuì xǐhuan qù de dìfang jiùshì dāngdì de bówùguǎn. Tòuguò yī jiànjiàn jīngměi de qīngtóngqì hé táocí, wǒmen kěyǐ kuàyuè shíkōng, yǔ gǔrén jìnxíng yī chǎng wúshēng de duìhuà. Liǎojiě yī zuò chéngshì de lìshǐ, cái néng zhēnzhèng dúdǒng tā de xiànzài.",
+        en: "Whenever I visit an unfamiliar city, my favorite place to go is the local museum. Through exquisite bronzeware and ceramics, we can cross time and space to have a silent dialogue with the ancients. Only by understanding a city's history can we truly understand its present.",
+        concepts: ["city", "museum", "ceramics", "time", "space", "dialogue", "ancients", "history", "understand", "present"]
+      },
+      {
+        topic: "Artificial Intelligence",
+        level: "HSK 4",
+        zh: "人工智能技术正在悄悄改变我们的工作和生活方式。它不仅能帮助医生更准确地分析病情，还能为学生提供个性化的学习建议。不过，无论科技多么发达，人类的创造力和情感依然是不可替代的。",
+        pinyin: "Réngōng zhìnéng jìshù zhèngzài qiāoqiāo gǎibiàn wǒmen de gōngzuò hé shēnghuó fāngshì. Tā bùjǐn néng bāngzhù yīshēng gèng zhǔnquè de fēnxī bìngqíng, hái néng wèi xuésheng tígōng gèxìnghuà de xuéxí jiànyì. Bùguò, wúlùn kējì duōme fādá, rénlèi de chuàngzàolì hé qínggǎn yīrán shì bùkě tìdài de.",
+        en: "Artificial intelligence technology is quietly changing our way of working and living. It can not only help doctors analyze medical conditions more accurately, but also provide students with personalized study suggestions. However, no matter how advanced technology becomes, human creativity and emotion remain irreplaceable.",
+        concepts: ["artificial intelligence", "technology", "changing", "work", "doctors", "students", "study", "creativity", "emotion", "irreplaceable"]
+      },
+      {
+        topic: "Bamboo Forest",
+        level: "HSK 4",
+        zh: "沿着石板路走进深山里的竹林，暑气瞬间消散了一大半。高大的翠竹遮天蔽日，阳光透过竹叶的缝隙洒下斑驳的光点。山泉水清澈见底，捧起一掬洗把脸，清凉的感觉直透心底。",
+        pinyin: "Yánzhe shíbǎnlù zǒu jìn shēnshān lǐ de zhúlín, shǔqì shùnjiān xiāosàn le yī dàbàn. Gāodà de cuìzhú zhētiān-bìrì, yángguāng tòuguò zhúyè de fèngxì sǎ xià bānbó de guāngdiǎn. Shānquánshuǐ qīngchè jiàndǐ, pěng qǐ yī jū xǐ bǎ liǎn, qīngliáng de gǎnjué zhí tòu xīndǐ.",
+        en: "Walking along the stone-paved path into the bamboo forest deep in the mountains, more than half of the summer heat instantly dissipates. Tall green bamboos block out the sky, and sunlight filters through the gaps in the bamboo leaves, casting dappled spots of light. The mountain spring water is crystal clear; scooping up a handful to wash your face brings a cool sensation straight to the heart.",
+        concepts: ["stone", "path", "bamboo forest", "mountains", "summer heat", "sunlight", "leaves", "spring water", "clear", "face", "cool"]
+      },
+      {
+        topic: "Old Bookstore",
+        level: "HSK 4",
+        zh: "大学旁边有一家开了二十多年的旧书店，木质书架上摆满了泛黄的书籍。老板是一位戴着老花镜的老爷爷，对每一本书的位置都了如指掌。在这里淘到一本绝版好书，那种惊喜是网购无法比拟的。",
+        pinyin: "Dàxué pángbiān yǒu yī jiā kāi le èrshí duō nián de jiùshūdiàn, mùzhì shūjià shàng bǎi mǎn le fànhuáng de shūjí. Lǎobǎn shì yī wèi dài zhe lǎohuājìng de lǎoyéye, duì měi yī běn shū de wèizhi dōu liǎorúzhǐzhǎng. Zài zhèlǐ táo dào yī běn juébǎn hǎoshū, nà zhǒng jīngxǐ shì wǎnggòu wúfǎ bǐnǐ de.",
+        en: "Next to the university, there is a secondhand bookstore that has been open for over twenty years, with wooden bookshelves lined with yellowed books. The owner is an elderly grandfather wearing reading glasses who knows the exact location of every single book like the back of his hand. Hunting down a great out-of-print book here brings a kind of surprise that online shopping cannot match.",
+        concepts: ["university", "bookstore", "twenty years", "bookshelves", "books", "owner", "grandfather", "glasses", "surprise", "online shopping"]
+      },
+      {
+        topic: "Dumpling Making",
+        level: "HSK 3",
+        zh: "北方人特别喜欢在过节或者家里来客人的时候包饺子。有人负责和面擀皮，有人负责调馅包饺子，大家一边干活一边聊天，厨房里充满了欢声笑语。热气腾腾的饺子端上桌，蘸点醋和蒜泥，味道好极了。",
+        pinyin: "Běifāngrén tèbié xǐhuan zài guòjié huòzhě jiālǐ lái kèrén de shíhou bāo jiǎozi. Yǒurén fùzé huómiàn gǎnpí, yǒurén fùzé tiáoxiàn bāo jiǎozi, dàjiā yībiān gànhuó yībiān liáotiān, chúfáng lǐ chōngmǎn le huānshēng-xiàoyǔ. Rèqì-téngténg de jiǎozi duān shàng zhuō, zhàn diǎn cù hé suànní, wèidào hǎo jí le.",
+        en: "People in northern China especially love making dumplings during holidays or when guests visit home. Some are in charge of kneading dough and rolling wrappers, while others prepare the filling and fold the dumplings; everyone chats while working, filling the kitchen with laughter. When steaming dumplings are served on the table, dipped in a bit of vinegar and mashed garlic, they taste wonderful.",
+        concepts: ["northern", "dumplings", "holidays", "guests", "dough", "filling", "chat", "kitchen", "laughter", "table", "vinegar", "garlic"]
+      },
+      {
+        topic: "Ocean Sunset",
+        level: "HSK 3",
+        zh: "傍晚时分，我们脱掉鞋子，赤脚走在柔软的沙滩上。夕阳慢慢沉入海平面，把整片天空和海面都染成了温柔的橘红色。海浪轻轻拍打着海岸，吹着咸咸的海风，所有的压力都烟消云散了。",
+        pinyin: "Bàngwǎn shífēn, wǒmen tuō diào xiézi, chìjiǎo zǒu zài róuruǎn de shātān shàng. Xīyáng mànmàn chén rù hǎipíngmiàn, bǎ zhěng piàn tiānkōng hé hǎimiàn dōu rǎnchéng le wēnróu de júhóngsè. Hǎilàng qīngqīng pāidǎ zhe hǎi'àn, chuī zhe xiánxián de hǎifēng, suǒyǒu de yālì dōu yānxiāo-yúnsàn le.",
+        en: "At dusk, we took off our shoes and walked barefoot on the soft sandy beach. The setting sun slowly sank below the horizon, dyeing the entire sky and sea a gentle orange-red. Waves gently lapped against the shore, and as the salty sea breeze blew, all our stress vanished into thin air.",
+        concepts: ["dusk", "shoes", "barefoot", "beach", "sunset", "horizon", "sky", "sea", "orange", "waves", "breeze", "stress"]
+      },
+      {
+        topic: "Volunteer Spirit",
+        level: "HSK 4",
+        zh: "每个月最后一个周六，社区里都会组织环保志愿活动。志愿者们拿着夹子和垃圾袋，认真清理河道两旁的塑料瓶和废纸。虽然有时会累得满头大汗，但看到环境变得干净整洁，每个人脸上都露出了自豪的笑容。",
+        pinyin: "Měi gè yuè zuìhòu yī gè zhōuliù, shèqū lǐ dōu huì zǔzhī huánbǎo zhìyuàn huódòng. Zhìyuànzhěmen ná zhe jiāzi hé lājīdài, rènzhēn qīnglǐ hédào liǎngpáng de sùliàopíng hé fèizhǐ. Suīrán yǒushí huì lèi de mǎntóu-dàhàn, dàn kàndào huánjìng biàn de gānjìng zhěngjié, měi gè rén liǎn shàng dōu lùchū le zìháo de xiàoróng.",
+        en: "On the last Saturday of every month, the community organizes an environmental volunteer activity. Carrying tongs and trash bags, volunteers carefully clean up plastic bottles and waste paper along both sides of the river. Although they sometimes get drenched in sweat from tiredness, seeing the environment become clean and tidy brings a proud smile to everyone's face.",
+        concepts: ["saturday", "community", "volunteer", "trash bags", "clean", "plastic bottles", "river", "sweat", "environment", "tidy", "smile"]
+      },
+      {
+        topic: "Calligraphy Practice",
+        level: "HSK 4",
+        zh: "练习书法不仅能把字写得漂亮，更是一种修身养性的过程。研磨、蘸墨、落笔，每一个动作都需要心平气和、全神贯注。当心浮气躁的时候，写上一张毛笔字，内心很快就能恢复平静。",
+        pinyin: "Liànxí shūfǎ bùjǐn néng bǎ zì xiě de piàoliang, gèng shì yī zhǒng xiūshēn-yǎngxìng de guòchéng. Yánmò, zhànmò, luòbǐ, měi yī gè dòngzuò dōu xūyào xīnpíng-qìhé, quánshén-guànzhù. Dāng xīnfú-qìzào de shíhou, xiě shàng yī zhāng máobǐzì, nèixīn hěn kuài jiù néng huīfù píngjìng.",
+        en: "Practicing calligraphy not only makes handwriting beautiful, but is also a process of cultivating one's mind and character. Grinding ink, dipping the brush, and putting pen to paper—every movement requires calmness and full concentration. Whenever you feel restless or impatient, writing a page of brush calligraphy quickly restores peace to your heart.",
+        concepts: ["calligraphy", "handwriting", "beautiful", "mind", "ink", "brush", "paper", "calmness", "concentration", "restless", "peace"]
+      },
+      {
+        topic: "Winter Hotpot",
+        level: "HSK 3",
+        zh: "寒风刺骨的冬天，没有什么比吃一顿热气腾腾的火锅更让人满足的了。红红的汤底在锅里翻滚，牛肉片、青菜和豆腐在汤里煮熟，满屋子都是诱人的香味。三五好友围坐一桌，边吃边聊，浑身都暖和起来了。",
+        pinyin: "Hánfēng-cìgǔ de dōngtiān, méiyǒu shénme bǐ chī yī dùn rèténgténg de huǒguō gèng ràng rén mǎnzú de le. Hónghóng de tāngdǐ zài guō lǐ fāngǔn, niúròupiàn, qīngcài hé dòufu zài tāng lǐ zhǔshú, mǎn wūzi dōu shì yòurén de xiāngwèi. Sānwǔ hǎoyǒu wéizuò yī zhuō, biān chī biān liáo, húnshēn dōu nuǎnhuo qǐlái le.",
+        en: "In the biting cold winter, nothing is more satisfying than eating a steaming hotpot meal. The red broth bubbles in the pot, slices of beef, greens, and tofu cook in the soup, and the whole room fills with an enticing aroma. Several close friends sit around one table, eating and chatting, warming up from head to toe.",
+        concepts: ["winter", "cold", "hotpot", "satisfying", "broth", "beef", "vegetables", "tofu", "aroma", "friends", "table", "warm"]
+      },
+      {
+        topic: "Small Kindness",
+        level: "HSK 3",
+        zh: "今天早上出门忘带雨伞，正巧赶上下雨，我只好站在地铁站门口发愁。这时，一位素不相识的姑娘走过来，微笑着把伞分了一半给我，一直送我到了公司楼下。陌生人的一点善意，让整个阴雨天都变得温暖明亮。",
+        pinyin: "Jīntiān zǎoshang chūmén wàng dài yǔsǎn, zhèngqiǎo gǎnshàng xiàyǔ, wǒ zhǐhǎo zhàn zài dìtiězhàn ménkǒu fāchóu. Zhè shí, yī wèi sùbùxiāngshí de gūniang zǒu guòlái, wēixiào zhe bǎ sǎn fēn le yībàn gěi wǒ, yīzhí sòng wǒ dào le gōngsī lóuxià. Mòshēngrén de yīdiǎn shànyì, ràng zhěnggè yīnyǔtiān dōu biàn de wēnnuǎn míngliàng.",
+        en: "This morning I forgot to bring an umbrella when going out and happened to get caught in the rain, so I could only stand at the subway station entrance worrying. Just then, a young woman I had never met walked over, smiled, shared half her umbrella with me, and walked me all the way to my office building. A small act of kindness from a stranger made the entire rainy day warm and bright.",
+        concepts: ["morning", "umbrella", "rain", "subway station", "stranger", "woman", "smiled", "shared", "office", "kindness", "warm"]
+      },
+      {
+        topic: "Balcony Garden",
+        level: "HSK 3",
+        zh: "为了给生活增添一点绿意，我在家里的阳台上种了十几盆花草，还种了几棵小番茄。每天下班回家，给它们浇浇水、修剪一下叶子，看着小番茄慢慢从绿色变成红彤彤的果实，心里充满了喜悦。",
+        pinyin: "Wèile gěi shēnghuó zēngtiān yīdiǎn lǜyì, wǒ zài jiālǐ de yángtái shàng zhòng le shí jǐ pén huācǎo, hái zhòng le jǐ kē xiǎo fānqié. Měitiān xiàbān huí jiā, gěi tāmen jiāojiao shuǐ, xiūjiǎn yīxià yèzi, kàn zhe xiǎo fānqié mànmàn cóng lǜsè biànchéng hóngtōngtōng de guǒshí, xīnlǐ chōngmǎn le xǐyuè.",
+        en: "To add a touch of greenery to my life, I planted more than a dozen pots of flowers and plants on my home balcony, along with a few cherry tomato plants. Every day after coming home from work, I water them and trim the leaves; watching the cherry tomatoes slowly turn from green into bright red fruit fills my heart with joy.",
+        concepts: ["greenery", "balcony", "flowers", "plants", "tomatoes", "work", "water", "leaves", "green", "red", "joy"]
+      },
+      {
+        topic: "Evening Walk",
+        level: "HSK 3",
+        zh: "晚饭后和家人一起去河边散步，是我们家坚持多年的习惯。夜幕降临，两岸的路灯依次亮起，倒映在平静的河面上，像一条闪闪发光的银河。大家说说笑笑，分享着白天发生的趣事，简单却十分珍贵。",
+        pinyin: "Wǎnfàn hòu hé jiārén yīqǐ qù hébiān sànbù, shì wǒmen jiā jiānchí duō nián de xíguàn. Yèmù jiànglín, liǎng'àn de lùdēng yīcì liàng qǐ, dàoyìng zài píngjìng de hémiàn shàng, xiàng yī tiáo shǎnshǎn-fāguāng de yínhé. Dàjiā shuōshuō-xiàoxiào, fēnxiǎng zhe báitiān fāshēng de qùshì, jiǎndān què shífēn zhēnguì.",
+        en: "Taking a walk by the river with family after dinner is a habit our family has kept for many years. As night falls, the streetlights along both banks light up one by one, reflecting on the calm river surface like a sparkling Milky Way. Everyone talks and laughs, sharing funny things that happened during the day—simple yet deeply precious.",
+        concepts: ["dinner", "family", "river", "walk", "habit", "night", "streetlights", "calm", "milky way", "laughs", "precious"]
+      }
+    ];
+
+    /**
+     * Storage Keys & State Management
+     */
+    const STORAGE_KEY_ARCHIVE = 'dailyHanzi_archive_v1';
+    const LEGACY_KEY_SUBMISSIONS = 'daily_hanzi_submissions_v1';
+
+    let todayStr = getLocalDateString(new Date());
+    let selectedDateStr = todayStr;
+    let stripCenterDateStr = todayStr;
+    let showPinyin = false;
+    let isRepracticingArchived = false;
+
+    // DOM Elements
+    const themeToggleBtnEl = document.getElementById('themeToggleBtn');
+    const streakCountEl = document.getElementById('streakCount');
+    const streakBadgeEl = document.getElementById('streakBadge');
+    const todayBtnEl = document.getElementById('todayBtn');
+    const selectedMonthYearEl = document.getElementById('selectedMonthYear');
+    const dayBadgeEl = document.getElementById('dayBadge');
+    const dateStripEl = document.getElementById('dateStrip');
+    const prevWeekBtnEl = document.getElementById('prevWeekBtn');
+    const nextWeekBtnEl = document.getElementById('nextWeekBtn');
+    const nativeDatePickerEl = document.getElementById('nativeDatePicker');
+
+    const topicTagEl = document.getElementById('topicTag');
+    const difficultyTagEl = document.getElementById('difficultyTag');
+    const archivedLockBadgeEl = document.getElementById('archivedLockBadge');
+    const togglePinyinBtnEl = document.getElementById('togglePinyinBtn');
+    const pinyinBtnLabelEl = document.getElementById('pinyinBtnLabel');
+    const chineseTextEl = document.getElementById('chineseText');
+    const pinyinContainerEl = document.getElementById('pinyinContainer');
+
+    const translationInputEl = document.getElementById('translationInput');
+    const completedPillEl = document.getElementById('completedPill');
+    const inputErrorEl = document.getElementById('inputError');
+    const clearBtnEl = document.getElementById('clearBtn');
+    const practiceAgainBtnEl = document.getElementById('practiceAgainBtn');
+    const submitBtnEl = document.getElementById('submitBtn');
+    const exportHistoryBtnEl = document.getElementById('exportHistoryBtn');
+
+    const resultsPanelEl = document.getElementById('resultsPanel');
+    const scoreRingCircleEl = document.getElementById('scoreRingCircle');
+    const scorePercentTextEl = document.getElementById('scorePercentText');
+    const verdictBadgeEl = document.getElementById('verdictBadge');
+    const verdictTitleEl = document.getElementById('verdictTitle');
+    const verdictSubtitleEl = document.getElementById('verdictSubtitle');
+    const referenceTranslationTextEl = document.getElementById('referenceTranslationText');
+    const keywordChipsEl = document.getElementById('keywordChips');
+
+    /**
+     * Local Date Utility Helpers (YYYY-MM-DD in local timezone)
+     */
+    function getLocalDateString(dateObj) {
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function parseLocalDate(dateStr) {
+      const [year, month, day] = dateStr.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function addDays(dateStr, deltaDays) {
+      const dt = parseLocalDate(dateStr);
+      dt.setDate(dt.getDate() + deltaDays);
+      return getLocalDateString(dt);
+    }
+
+    function getParagraphFromBankForDate(dateStr) {
+      const dt = parseLocalDate(dateStr);
+      const epoch = new Date(2025, 0, 1);
+      const diffDays = Math.round((dt - epoch) / (1000 * 60 * 60 * 24));
+      const len = PASSAGE_BANK.length;
+      const index = ((diffDays % len) + len) % len;
+      return PASSAGE_BANK[index];
+    }
+
+    /**
+     * Completed-Date Snapshot Archive Helpers
+     * Precedence: Always check completedArchive[dateKey] first so completed days
+     * remain frozen forever even if PASSAGE_BANK is replaced later.
+     */
+    function loadCompletedArchive() {
+      try {
+        const archive = JSON.parse(localStorage.getItem(STORAGE_KEY_ARCHIVE)) || {};
+        // Seamless one-time migration if legacy submissions exist
+        const legacyRaw = localStorage.getItem(LEGACY_KEY_SUBMISSIONS);
+        if (legacyRaw) {
+          const legacy = JSON.parse(legacyRaw);
+          let migrated = false;
+          Object.keys(legacy).forEach(dateKey => {
+            if (!archive[dateKey] && legacy[dateKey]) {
+              const bankPara = getParagraphFromBankForDate(dateKey);
+              const item = legacy[dateKey];
+              archive[dateKey] = {
+                chinese: bankPara.zh,
+                pinyin: bankPara.pinyin,
+                english: bankPara.en,
+                keyConcepts: [...bankPara.concepts],
+                topic: bankPara.topic,
+                level: bankPara.level || 'HSK 3–4',
+                userTranslation: item.userTranslation,
+                score: item.evaluation ? item.evaluation.score : 0,
+                matchedConcepts: item.evaluation ? item.evaluation.matchedConcepts : [],
+                missedConcepts: item.evaluation ? item.evaluation.missedConcepts : [],
+                completedAt: item.timestamp ? new Date(item.timestamp).toISOString() : new Date().toISOString()
+              };
+              migrated = true;
+            }
+          });
+          if (migrated) {
+            localStorage.setItem(STORAGE_KEY_ARCHIVE, JSON.stringify(archive));
+          }
+          localStorage.removeItem(LEGACY_KEY_SUBMISSIONS);
+        }
+        return archive;
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveCompletedSnapshot(dateStr, snapshotObj) {
+      try {
+        const archive = loadCompletedArchive();
+        archive[dateStr] = snapshotObj;
+        localStorage.setItem(STORAGE_KEY_ARCHIVE, JSON.stringify(archive));
+      } catch (e) {
+        console.error('Could not save snapshot to archive:', e);
+      }
+    }
+
+    /**
+     * Resolves active passage data for a given date:
+     * 1. Frozen snapshot from completedArchive[dateStr] if available
+     * 2. Otherwise dynamic entry from PASSAGE_BANK
+     */
+    function resolvePassageForDate(dateStr) {
+      const archive = loadCompletedArchive();
+      const snapshot = archive[dateStr];
+      if (snapshot) {
+        return {
+          isArchived: true,
+          snapshot,
+          passage: {
+            topic: snapshot.topic,
+            level: snapshot.level || 'Archived',
+            zh: snapshot.chinese,
+            pinyin: snapshot.pinyin,
+            en: snapshot.english,
+            concepts: snapshot.keyConcepts || []
+          }
+        };
+      }
+      return {
+        isArchived: false,
+        snapshot: null,
+        passage: getParagraphFromBankForDate(dateStr)
+      };
+    }
+
+    /**
+     * Calculates consecutive day streak ending on today (or yesterday if today isn't completed yet).
+     */
+    function calculateStreak() {
+      const archive = loadCompletedArchive();
+      let streak = 0;
+      let cursor = todayStr;
+
+      // If today is completed, count backwards from today
+      if (archive[todayStr]) {
+        while (archive[cursor]) {
+          streak++;
+          cursor = addDays(cursor, -1);
+        }
+      } else {
+        // Otherwise check if yesterday was completed so active streak isn't lost mid-day
+        cursor = addDays(todayStr, -1);
+        while (archive[cursor]) {
+          streak++;
+          cursor = addDays(cursor, -1);
+        }
+      }
+      return streak;
+    }
+
+    function updateStreakUI() {
+      const streak = calculateStreak();
+      const archive = loadCompletedArchive();
+      const completedToday = Boolean(archive[todayStr]);
+
+      streakCountEl.textContent = streak;
+      if (completedToday) {
+        streakBadgeEl.classList.remove('bg-amber-50', 'border-amber-200/90', 'dark:bg-amber-950/50', 'dark:border-amber-800/70');
+        streakBadgeEl.classList.add('bg-orange-100', 'border-orange-300', 'dark:bg-orange-950/70', 'dark:border-orange-700/80');
+      } else {
+        streakBadgeEl.classList.add('bg-amber-50', 'border-amber-200/90', 'dark:bg-amber-950/50', 'dark:border-amber-800/70');
+        streakBadgeEl.classList.remove('bg-orange-100', 'border-orange-300', 'dark:bg-orange-950/70', 'dark:border-orange-700/80');
+      }
+    }
+
+    /**
+     * Translation Evaluation Algorithm
+     * Combines:
+     * 1. Concept / Key Vocabulary Coverage (55% weight) - checks if core meaning ideas are present
+     * 2. Normalized Content-Word Overlap / F1 Score (30% weight) - compares meaningful English words
+     * 3. Bigram / Phrasal Similarity (15% weight) - rewards natural phrasing structure
+     */
+    const STOP_WORDS = new Set([
+      'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with',
+      'by', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'it', 'its', 'that', 'this',
+      'as', 'so', 'very', 'just', 'also', 'too', 'into', 'from', 'up', 'down', 'out', 'my',
+      'i', 'me', 'we', 'our', 'you', 'your', 'he', 'she', 'they', 'their', 'them'
+    ]);
+
+    // Light stemmer/normalizer for English plurals & verb endings
+    function normalizeWord(w) {
+      let clean = w.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (clean.length > 4 && clean.endsWith('ing')) clean = clean.slice(0, -3);
+      else if (clean.length > 3 && clean.endsWith('ed')) clean = clean.slice(0, -2);
+      else if (clean.length > 3 && clean.endsWith('es')) clean = clean.slice(0, -2);
+      else if (clean.length > 3 && clean.endsWith('s')) clean = clean.slice(0, -1);
+      return clean;
+    }
+
+    function tokenizeContentWords(text) {
+      return text
+        .toLowerCase()
+        .replace(/[^a-z0-9\s'-]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length > 1 && !STOP_WORDS.has(w))
+        .map(normalizeWord);
+    }
+
+    function evaluateTranslation(userText, paragraphObj) {
+      const cleanUser = userText.trim();
+      const userLower = cleanUser.toLowerCase();
+      const refText = paragraphObj.en;
+
+      // Exact match shortcut
+      if (userLower.replace(/[^a-z0-9]/g, '') === refText.toLowerCase().replace(/[^a-z0-9]/g, '')) {
+        return {
+          score: 100,
+          matchedConcepts: [...paragraphObj.concepts],
+          missedConcepts: []
+        };
+      }
+
+      // 1. Key Concept Check (with light stem matching)
+      const userNormWords = new Set(
+        userLower
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .split(/\s+/)
+          .map(normalizeWord)
+      );
+
+      const matchedConcepts = [];
+      const missedConcepts = [];
+
+      paragraphObj.concepts.forEach(concept => {
+        const parts = concept.toLowerCase().split(/\s+/).map(normalizeWord);
+        // Check if phrase appears directly or all normalized parts appear
+        const directHit = userLower.includes(concept.toLowerCase());
+        const partsHit = parts.every(p => userNormWords.has(p));
+        if (directHit || partsHit) {
+          matchedConcepts.push(concept);
+        } else {
+          missedConcepts.push(concept);
+        }
+      });
+
+      const conceptRatio = paragraphObj.concepts.length > 0
+        ? matchedConcepts.length / paragraphObj.concepts.length
+        : 0;
+
+      // 2. Content Word F1 Overlap
+      const userWords = tokenizeContentWords(cleanUser);
+      const refWords = tokenizeContentWords(refText);
+
+      const userSet = new Set(userWords);
+      const refSet = new Set(refWords);
+
+      let intersection = 0;
+      userSet.forEach(w => {
+        if (refSet.has(w)) intersection++;
+      });
+
+      const precision = userSet.size > 0 ? intersection / userSet.size : 0;
+      const recall = refSet.size > 0 ? intersection / refSet.size : 0;
+      const f1Score = (precision + recall) > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+
+      // 3. Length & Bigram Fluency Ratio
+      const getBigrams = (arr) => {
+        const bg = new Set();
+        for (let i = 0; i < arr.length - 1; i++) {
+          bg.add(`${arr[i]}_${arr[i + 1]}`);
+        }
+        return bg;
+      };
+      const userBigrams = getBigrams(userWords);
+      const refBigrams = getBigrams(refWords);
+      let bigramHits = 0;
+      userBigrams.forEach(b => {
+        if (refBigrams.has(b)) bigramHits++;
+      });
+      const bigramScore = refBigrams.size > 0 ? Math.min(1, bigramHits / (refBigrams.size * 0.6)) : 0;
+
+      // Weighted composite score with generous paraphrase curve
+      let rawScore = (conceptRatio * 0.58) + (f1Score * 0.30) + (bigramScore * 0.12);
+
+      // Boost slightly when user captures >70% concepts accurately using natural synonyms
+      if (conceptRatio >= 0.75 && rawScore < 0.92) {
+        rawScore = Math.min(0.98, rawScore * 1.12);
+      }
+
+      // Penalize extremely short/incomplete 1-2 word guesses
+      if (userWords.length < 4 && refWords.length > 10) {
+        rawScore *= 0.45;
+      }
+
+      const finalPercent = Math.max(0, Math.min(100, Math.round(rawScore * 100)));
+
+      return {
+        score: finalPercent,
+        matchedConcepts,
+        missedConcepts
+      };
+    }
+
+    /**
+     * Render Date Strip (7 days centered around stripCenterDateStr)
+     */
+    function renderDateStrip() {
+      const centerDt = parseLocalDate(stripCenterDateStr);
+      const selectedDt = parseLocalDate(selectedDateStr);
+
+      // Header Month/Year display
+      selectedMonthYearEl.textContent = selectedDt.toLocaleDateString('en-US', {
+        month: 'long',
+        year: 'numeric'
+      });
+
+      // Relative badge ("Today", "Yesterday", "Tomorrow", or formatted date)
+      if (selectedDateStr === todayStr) {
+        dayBadgeEl.textContent = 'Today';
+        dayBadgeEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-terracotta-100 dark:bg-terracotta-500/20 text-terracotta-700 dark:text-terracotta-100';
+        todayBtnEl.classList.add('hidden');
+      } else {
+        const diff = Math.round((selectedDt - parseLocalDate(todayStr)) / (1000 * 60 * 60 * 24));
+        if (diff === -1) dayBadgeEl.textContent = 'Yesterday';
+        else if (diff === 1) dayBadgeEl.textContent = 'Tomorrow';
+        else dayBadgeEl.textContent = selectedDt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        dayBadgeEl.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-muted dark:text-stone-400';
+        todayBtnEl.classList.remove('hidden');
+      }
+
+      nativeDatePickerEl.value = selectedDateStr;
+      const archive = loadCompletedArchive();
+      dateStripEl.innerHTML = '';
+
+      const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+      for (let offset = -3; offset <= 3; offset++) {
+        const dStr = addDays(stripCenterDateStr, offset);
+        const dt = parseLocalDate(dStr);
+        const isSelected = dStr === selectedDateStr;
+        const isToday = dStr === todayStr;
+        const isCompleted = Boolean(archive[dStr]);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.date = dStr;
+        btn.className = [
+          'flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition cursor-pointer relative',
+          isSelected
+            ? 'bg-ink dark:bg-stone-100 text-white dark:text-stone-900 border-ink dark:border-stone-100 shadow-xs'
+            : isToday
+              ? 'bg-terracotta-50/70 dark:bg-terracotta-500/15 text-ink dark:text-stone-100 border-terracotta-200 dark:border-terracotta-500/40 hover:border-terracotta-400'
+              : 'bg-paper/60 dark:bg-stone-800/50 text-ink dark:text-stone-200 border-transparent hover:bg-stone-100 dark:hover:bg-stone-800'
+        ].join(' ');
+
+        const dayName = document.createElement('span');
+        dayName.className = `text-[10px] font-medium uppercase tracking-wider ${isSelected ? 'text-stone-300 dark:text-stone-600' : 'text-muted dark:text-stone-400'}`;
+        dayName.textContent = weekdayNames[dt.getDay()];
+
+        const dayNum = document.createElement('span');
+        dayNum.className = 'text-sm sm:text-base font-bold mt-0.5';
+        dayNum.textContent = dt.getDate();
+
+        const statusIndicator = document.createElement('span');
+        if (isCompleted) {
+          statusIndicator.className = `mt-1 inline-flex items-center justify-center text-[10px] font-bold leading-none ${isSelected ? 'text-emerald-300 dark:text-jade-600' : 'text-jade-600 dark:text-emerald-400'}`;
+          statusIndicator.textContent = '✓';
+          statusIndicator.title = 'Completed & Archived';
+        } else {
+          statusIndicator.className = 'w-1.5 h-1.5 rounded-full mt-1.5';
+          if (isToday) {
+            statusIndicator.classList.add(isSelected ? 'bg-terracotta-400' : 'bg-terracotta-500');
+          } else {
+            statusIndicator.classList.add('bg-transparent');
+          }
+        }
+
+        btn.appendChild(dayName);
+        btn.appendChild(dayNum);
+        btn.appendChild(statusIndicator);
+
+        btn.addEventListener('click', () => {
+          selectDate(dStr);
+        });
+
+        dateStripEl.appendChild(btn);
+      }
+    }
+
+    /**
+     * Render Selected Day's Paragraph & Saved Snapshot State
+     */
+    function renderDailyContent() {
+      const { isArchived, snapshot, passage } = resolvePassageForDate(selectedDateStr);
+
+      topicTagEl.textContent = passage.topic;
+      difficultyTagEl.textContent = passage.level;
+      chineseTextEl.textContent = passage.zh;
+      pinyinContainerEl.textContent = passage.pinyin;
+
+      // Reset error state
+      inputErrorEl.classList.add('hidden');
+
+      if (isArchived && snapshot) {
+        archivedLockBadgeEl.classList.remove('hidden');
+        completedPillEl.classList.remove('hidden');
+        completedPillEl.textContent = '✓ Completed & Archived';
+
+        if (isRepracticingArchived) {
+          translationInputEl.readOnly = false;
+          translationInputEl.classList.remove('bg-stone-100/80', 'text-stone-700', 'dark:bg-stone-800/70', 'dark:text-stone-300');
+          translationInputEl.classList.add('bg-paper/50', 'text-ink', 'dark:bg-stone-950/70', 'dark:text-stone-100');
+          practiceAgainBtnEl.classList.add('hidden');
+          clearBtnEl.classList.remove('hidden');
+          submitBtnEl.classList.remove('hidden');
+          submitBtnEl.querySelector('span').textContent = 'Update Attempt';
+        } else {
+          translationInputEl.value = snapshot.userTranslation;
+          translationInputEl.readOnly = true;
+          translationInputEl.classList.add('bg-stone-100/80', 'text-stone-700', 'dark:bg-stone-800/70', 'dark:text-stone-300');
+          translationInputEl.classList.remove('bg-paper/50', 'text-ink', 'dark:bg-stone-950/70', 'dark:text-stone-100');
+          practiceAgainBtnEl.classList.remove('hidden');
+          clearBtnEl.classList.add('hidden');
+          submitBtnEl.classList.add('hidden');
+        }
+
+        displayEvaluationResults(
+          {
+            score: snapshot.score,
+            matchedConcepts: snapshot.matchedConcepts || [],
+            missedConcepts: snapshot.missedConcepts || []
+          },
+          passage.en,
+          false
+        );
+      } else {
+        isRepracticingArchived = false;
+        archivedLockBadgeEl.classList.add('hidden');
+        completedPillEl.classList.add('hidden');
+        practiceAgainBtnEl.classList.add('hidden');
+        clearBtnEl.classList.remove('hidden');
+        submitBtnEl.classList.remove('hidden');
+        submitBtnEl.querySelector('span').textContent = 'Check Translation';
+
+        translationInputEl.value = '';
+        translationInputEl.readOnly = false;
+        translationInputEl.classList.remove('bg-stone-100/80', 'text-stone-700', 'dark:bg-stone-800/70', 'dark:text-stone-300');
+        translationInputEl.classList.add('bg-paper/50', 'text-ink', 'dark:bg-stone-950/70', 'dark:text-stone-100');
+        resultsPanelEl.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Display Score Ring, Verdict & Original English Translation
+     */
+    function displayEvaluationResults(evalResult, referenceEn, shouldScroll = true) {
+      const { score, matchedConcepts, missedConcepts } = evalResult;
+
+      resultsPanelEl.classList.remove('hidden');
+      referenceTranslationTextEl.textContent = referenceEn;
+
+      // Animate SVG Circle (Circumference = 2 * PI * 42 = 263.89)
+      const circumference = 263.89;
+      const offset = circumference - (score / 100) * circumference;
+
+      // Color coding based on closeness score
+      let strokeColor = '#2A7B5C'; // Jade
+      let badgeClasses = 'bg-jade-100 text-jade-700 dark:bg-jade-500/20 dark:text-emerald-300';
+      let badgeText = 'Excellent Match';
+      let titleText = 'Spot on! You captured the meaning naturally.';
+      let subtitleText = 'Compare your wording with the original translation below to review subtle phrasing details.';
+
+      if (score >= 80) {
+        strokeColor = '#2A7B5C';
+        badgeClasses = 'bg-jade-100 text-jade-700 dark:bg-jade-500/20 dark:text-emerald-300';
+        badgeText = 'Excellent Match';
+        titleText = 'Great job! Your translation is very accurate.';
+      } else if (score >= 55) {
+        strokeColor = '#D97706'; // Amber
+        badgeClasses = 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300';
+        badgeText = 'Close Meaning';
+        titleText = 'Good effort! You got the core idea across.';
+        subtitleText = 'Check the highlighted concepts below to see which details were missed or phrased differently.';
+      } else {
+        strokeColor = '#D95D39'; // Terracotta
+        badgeClasses = 'bg-terracotta-100 text-terracotta-700 dark:bg-terracotta-500/20 dark:text-terracotta-100';
+        badgeText = 'Keep Practicing';
+        titleText = 'A solid start—review the original translation below.';
+        subtitleText = 'Read through the original English version and compare it sentence by sentence with the Chinese text.';
+      }
+
+      scoreRingCircleEl.style.stroke = strokeColor;
+      // Trigger reflow so animation runs smoothly
+      requestAnimationFrame(() => {
+        scoreRingCircleEl.style.strokeDashoffset = offset;
+      });
+      scorePercentTextEl.textContent = `${score}%`;
+
+      verdictBadgeEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeClasses}`;
+      verdictBadgeEl.textContent = badgeText;
+      verdictTitleEl.textContent = titleText;
+      verdictSubtitleEl.textContent = subtitleText;
+
+      // Render Key Concepts Pills
+      keywordChipsEl.innerHTML = '';
+
+      matchedConcepts.forEach(concept => {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg bg-jade-50 dark:bg-jade-500/15 text-jade-700 dark:text-emerald-300 border border-jade-200/80 dark:border-jade-700/50';
+        chip.innerHTML = `<svg class="w-3 h-3 text-jade-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>${concept}`;
+        keywordChipsEl.appendChild(chip);
+      });
+
+      missedConcepts.forEach(concept => {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-muted dark:text-stone-400 border border-stone-200/80 dark:border-stone-700';
+        chip.innerHTML = `<span class="text-stone-400 dark:text-stone-500">•</span>${concept}`;
+        keywordChipsEl.appendChild(chip);
+      });
+
+      if (shouldScroll) {
+        resultsPanelEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    /**
+     * Handle Translation Submission & Freeze Snapshot in Archive
+     */
+    function handleSubmitTranslation() {
+      const userText = translationInputEl.value.trim();
+      if (!userText) {
+        inputErrorEl.classList.remove('hidden');
+        translationInputEl.focus();
+        return;
+      }
+
+      inputErrorEl.classList.add('hidden');
+      // Always evaluate against the resolved passage (preserves frozen passage if updating attempt)
+      const { passage } = resolvePassageForDate(selectedDateStr);
+      const evalResult = evaluateTranslation(userText, passage);
+
+      saveCompletedSnapshot(selectedDateStr, {
+        chinese: passage.zh,
+        pinyin: passage.pinyin,
+        english: passage.en,
+        keyConcepts: [...passage.concepts],
+        topic: passage.topic,
+        level: passage.level || 'HSK 3–4',
+        userTranslation: userText,
+        score: evalResult.score,
+        matchedConcepts: evalResult.matchedConcepts,
+        missedConcepts: evalResult.missedConcepts,
+        completedAt: new Date().toISOString()
+      });
+
+      isRepracticingArchived = false;
+      updateStreakUI();
+      renderDateStrip();
+      renderDailyContent();
+      displayEvaluationResults(evalResult, passage.en, true);
+    }
+
+    /**
+     * Select a Date & Refresh View
+     */
+    function selectDate(newDateStr) {
+      if (!newDateStr) return;
+      selectedDateStr = newDateStr;
+      stripCenterDateStr = newDateStr;
+      isRepracticingArchived = false;
+      renderDateStrip();
+      renderDailyContent();
+    }
+
+    /**
+     * Export Completed Archive as JSON Backup
+     */
+    function handleExportHistory() {
+      const archive = loadCompletedArchive();
+      const payload = {
+        app: 'Daily Hanzi Translate',
+        exportedAt: new Date().toISOString(),
+        currentStreak: calculateStreak(),
+        totalCompletedDays: Object.keys(archive).length,
+        completedArchive: archive
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `daily-hanzi-archive-${todayStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    /**
+     * Event Listeners
+     */
+    themeToggleBtnEl.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    togglePinyinBtnEl.addEventListener('click', () => {
+      showPinyin = !showPinyin;
+      if (showPinyin) {
+        pinyinContainerEl.classList.remove('hidden');
+        pinyinBtnLabelEl.textContent = 'Hide Pinyin Hint';
+      } else {
+        pinyinContainerEl.classList.add('hidden');
+        pinyinBtnLabelEl.textContent = 'Show Pinyin Hint';
+      }
+    });
+
+    // Submit on Enter (without Shift) inside the dialogue box
+    translationInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        if (translationInputEl.readOnly) return;
+        e.preventDefault();
+        handleSubmitTranslation();
+      }
+    });
+
+    translationInputEl.addEventListener('input', () => {
+      if (translationInputEl.value.trim().length > 0) {
+        inputErrorEl.classList.add('hidden');
+      }
+    });
+
+    submitBtnEl.addEventListener('click', handleSubmitTranslation);
+
+    practiceAgainBtnEl.addEventListener('click', () => {
+      isRepracticingArchived = true;
+      renderDailyContent();
+      translationInputEl.focus();
+      translationInputEl.setSelectionRange(translationInputEl.value.length, translationInputEl.value.length);
+    });
+
+    clearBtnEl.addEventListener('click', () => {
+      translationInputEl.value = '';
+      inputErrorEl.classList.add('hidden');
+      if (!isRepracticingArchived) {
+        resultsPanelEl.classList.add('hidden');
+      }
+      translationInputEl.focus();
+    });
+
+    exportHistoryBtnEl.addEventListener('click', handleExportHistory);
+
+    prevWeekBtnEl.addEventListener('click', () => {
+      stripCenterDateStr = addDays(stripCenterDateStr, -7);
+      renderDateStrip();
+    });
+
+    nextWeekBtnEl.addEventListener('click', () => {
+      stripCenterDateStr = addDays(stripCenterDateStr, 7);
+      renderDateStrip();
+    });
+
+    nativeDatePickerEl.addEventListener('change', (e) => {
+      if (e.target.value) {
+        selectDate(e.target.value);
+      }
+    });
+
+    todayBtnEl.addEventListener('click', () => {
+      todayStr = getLocalDateString(new Date());
+      selectDate(todayStr);
+    });
+
+    // Initialize Application
+    updateStreakUI();
+    renderDateStrip();
+    renderDailyContent();
+  </script>
+</body>
+</html>
